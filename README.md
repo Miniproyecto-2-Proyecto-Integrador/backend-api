@@ -296,3 +296,16 @@ Prueba del contrato de perfil: ejecutar `npm run build` y luego `node --test tes
 
 US-06: las salas nuevas tienen IDs aleatorios de 8 caracteres (A-Z, a-z, 0-9, guion y guion bajo). Se comprueba su disponibilidad en una transacción; hasta cinco candidatos en caso de colisión, sin sobrescribir salas. Las salas existentes conservan sus IDs. Desplegar primero los consumidores compatibles (frontend y realtime), después esta API.
 Pruebas de salas: `npm run build` y `node --test tests/salas.test.cjs`.
+
+
+## Sprint 6 — Seguridad y cierre (TS-05)
+
+Habilita US-01 a US-14. El cierre requiere probar los tres servicios en producción y registrar los commits desplegados; una compilación local no acredita estabilidad durante la demo.
+
+La API limita `/api` a 120 peticiones por IP en ventanas de 60 segundos. Responde 429 y `Retry-After` al superar el límite. Incluye autenticación en `/api/pruebas`, JSON limitado a 100 KB y errores JSON controlados (400, 413, 404 y 500), sin detalles internos.
+
+`TRUST_PROXY_HOPS` vale 0 por defecto. En Render ajustar al número de proxies de confianza de la ruta real (habitualmente 1), confirmar `req.ip` con clientes distintos y bloquear el acceso directo que eluda el proxy. No usar confianza irrestricta en `X-Forwarded-For`.
+
+Docker: copiar `.env.example` a `.env`, configurar Firebase y la ruta de la cuenta de servicio en `GOOGLE_APPLICATION_CREDENTIALS`; ejecutar `docker compose up --build`. Para el sistema completo usar el Compose integral de backend-realtime, siguiendo su guía Docker. `API_URL` debe ser el origen público en Render para que Swagger apunte al servidor correcto.
+
+Verificación: `npm ci`, `npm run build`, `node --test tests/*.test.cjs`. Swagger incluye disponibilidad, todas las rutas REST, autenticación y respuestas 429/413. Los eventos Socket.IO se documentan en backend-realtime/docs/EVENTOS.md.
