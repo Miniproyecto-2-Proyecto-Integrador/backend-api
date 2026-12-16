@@ -33,4 +33,16 @@ const swaggerOptions: swaggerJsdoc.Options = {
   apis: ["./dist/routes/*.js"],
 };
 
-export const swaggerSpec = swaggerJsdoc(swaggerOptions);
+export const swaggerSpec = swaggerJsdoc(swaggerOptions) as { paths: Record<string, Record<string, any>> };
+swaggerSpec.paths["/"] = { get: { summary: "Disponibilidad del Backend API", tags: ["Estado"], responses: { "200": { description: "Servicio disponible" } } } };
+for (const [ruta, operaciones] of Object.entries(swaggerSpec.paths)) {
+  if (!ruta.startsWith("/api/")) continue;
+  for (const [metodo, operacion] of Object.entries(operaciones)) {
+    if (!["get", "post", "patch", "delete", "put"].includes(metodo)) continue;
+    operacion.responses["429"] = { description: "Límite de solicitudes por IP; Retry-After indica segundos de espera", headers: { "Retry-After": { schema: { type: "integer" } } } };
+    if (["post", "patch", "put"].includes(metodo)) {
+      operacion.responses["413"] = { description: "Cuerpo mayor a 100 KB" };
+      operacion.responses["400"] ??= { description: "Datos o JSON inválidos" };
+    }
+  }
+}

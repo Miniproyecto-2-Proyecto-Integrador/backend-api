@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const express=require('express');
+const fs=require('node:fs');
+const path=require('node:path');
+const firebase=require.resolve('../dist/config/firebase.js');
+require.cache[firebase]={id:firebase,filename:firebase,loaded:true,exports:{auth:{verifyIdToken:async(token)=>{if(token!=='valido')throw new Error('invalid');return {uid:'ana'};}},db:{collection:()=>({get:async()=>({docs:[]})})}}};
+const router=require('../dist/routes/firestore.routes.js').default;
+test('diagnóstico Firestore requiere token válido',async t=>{const app=express();app.use('/api',router);const s=app.listen(0,'127.0.0.1');await new Promise(r=>s.once('listening',r));t.after(()=>new Promise(r=>s.close(r)));const url='http://127.0.0.1:'+s.address().port+'/api/pruebas';for(const token of ['', 'invalido'])assert.equal((await fetch(url,{headers:{Authorization:'Bearer '+token}})).status,401);assert.equal((await fetch(url,{headers:{Authorization:'Bearer valido'}})).status,200);});
+test('Swagger cubre todas las rutas y respuestas de seguridad',()=>{process.chdir(path.join(__dirname,'..'));const {swaggerSpec}=require('../dist/config/swagger.js');assert.ok(swaggerSpec.paths['/'].get);for(const name of fs.readdirSync('src/routes')) {const source=fs.readFileSync(path.join('src/routes',name),'utf8');for(const m of source.matchAll(/router\.(get|post|patch|delete)\("([^"]+)"/g)){const route=('/api'+m[2]).replace(/:([a-zA-Z]+)/g,'{$1}');const op=swaggerSpec.paths[route]?.[m[1]];assert.ok(op,route+' '+m[1]);assert.ok(op.responses['429']);assert.deepEqual(op.security,[{bearerAuth:[]}]);}}});
