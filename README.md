@@ -309,3 +309,6 @@ La API limita `/api` a 120 peticiones por IP en ventanas de 60 segundos. Respond
 Docker: copiar `.env.example` a `.env`, configurar Firebase y la ruta de la cuenta de servicio en `GOOGLE_APPLICATION_CREDENTIALS`; ejecutar `docker compose up --build`. Para el sistema completo usar el Compose integral de backend-realtime, siguiendo su guía Docker. `API_URL` debe ser el origen público en Render para que Swagger apunte al servidor correcto.
 
 Verificación: `npm ci`, `npm run build`, `node --test tests/*.test.cjs`. Swagger incluye disponibilidad, todas las rutas REST, autenticación y respuestas 429/413. Los eventos Socket.IO se documentan en backend-realtime/docs/EVENTOS.md.
+
+
+Firestore es una dependencia directa de ejecución (`@google-cloud/firestore`), además de Firebase Admin. Esto evita que npm omita el cliente como dependencia opcional al construir la imagen Linux.
